@@ -8,8 +8,7 @@ import io
 import pytesseract
 import os
 
-# ✅ Tesseract for Railway
-pytesseract.pytesseract.tesseract_cmd = os.getenv("TESSERACT_PATH", "/usr/bin/tesseract")
+
 
 # ✅ Tesseract path
 
