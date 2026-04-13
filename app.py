@@ -6,12 +6,16 @@ from PIL import Image
 import base64
 import io
 import pytesseract
+import os
+
+# ✅ Tesseract for Railway
+pytesseract.pytesseract.tesseract_cmd = os.getenv("TESSERACT_PATH", "/usr/bin/tesseract")
 
 # ✅ Tesseract path
 
 app = FastAPI()
 
-device = "cuda" if torch.cuda.is_available() else "cpu"
+device = "cpu"
 model, preprocess = clip.load("ViT-B/32", device=device)
 
 domain_prompts = [
