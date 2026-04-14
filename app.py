@@ -5,21 +5,12 @@ import clip
 from PIL import Image
 import base64
 import io
-import numpy as np
-
-# ✅ Lazy OCR import
-reader = None
-
-def load_ocr():
-    global reader
-    if reader is None:
-        import easyocr
-        reader = easyocr.Reader(['en'], gpu=False)
+import requests
 
 # ✅ FastAPI app
 app = FastAPI()
 
-# ✅ CPU only (Railway safe)
+# ✅ CPU only (safe for Railway / HuggingFace)
 device = "cpu"
 
 # ✅ Lazy load CLIP
@@ -31,6 +22,27 @@ def load_model():
     if model is None:
         model, preprocess = clip.load("ViT-B/32", device=device)
 
+# ✅ OCR API function (lightweight)
+def extract_text_from_image_api(image_base64):
+    url = "https://api.ocr.space/parse/image"
+
+    payload = {
+        "base64Image": image_base64,
+        "language": "eng"
+    }
+
+    headers = {
+        "apikey": "helloworld"  # free demo key
+    }
+
+    try:
+        response = requests.post(url, data=payload, headers=headers)
+        result = response.json()
+
+        return result["ParsedResults"][0]["ParsedText"]
+    except:
+        return ""
+
 # ✅ Domain labels
 domain_prompts = [
     "Web development, frontend, backend, HTML, CSS, JavaScript, React, Node.js",
@@ -40,6 +52,7 @@ domain_prompts = [
     "Data science, data analysis, statistics, Python analytics"
 ]
 
+# ✅ Request model
 class PostInput(BaseModel):
     text: str
     image_base64: str | None = None
@@ -49,10 +62,12 @@ def extract_main_domain(text):
         return "General"
     return text.split(",")[0].strip().title()
 
+# ✅ Health check
 @app.get("/")
 def home():
     return {"message": "AI Model Running 🚀"}
 
+# ✅ Prediction API
 @app.post("/predict")
 async def predict_domain(data: PostInput):
     load_model()
@@ -60,20 +75,15 @@ async def predict_domain(data: PostInput):
     combined_text = (data.text or "").strip()
     image_features = None
 
-    # ✅ IMAGE + OCR
+    # ✅ IMAGE + OCR API
     if data.image_base64:
         try:
             image_bytes = base64.b64decode(data.image_base64.split(",")[-1])
             image = Image.open(io.BytesIO(image_bytes)).convert("RGB")
 
-            # 🔹 OCR (Lazy load → safe)
-            try:
-                load_ocr()
-                results = reader.readtext(np.array(image))
-                extracted_text = " ".join([res[1] for res in results])
-                combined_text += " " + extracted_text
-            except Exception as e:
-                print("OCR error:", e)
+            # 🔹 OCR via API
+            extracted_text = extract_text_from_image_api(data.image_base64)
+            combined_text += " " + extracted_text
 
             # 🔹 CLIP image features
             processed_image = preprocess(image).unsqueeze(0).to(device)

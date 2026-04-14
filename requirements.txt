@@ -5,7 +5,7 @@ torchvision==0.26.0+cpu
 --extra-index-url https://download.pytorch.org/whl/cpu
 pillow
 numpy
-easyocr
+requests
 ftfy
 regex
 tqdm
